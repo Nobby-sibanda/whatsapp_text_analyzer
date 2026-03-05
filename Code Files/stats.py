@@ -2,6 +2,7 @@ from urlextract import URLExtract
 import pandas as pd
 from collections import Counter
 from wordcloud import WordCloud
+import os
 
 import emoji
 
@@ -18,7 +19,7 @@ def fetchstats(selected_user, df):
 
     num_messages = df.shape[0]
     words = []
-    for message in df['Message']:
+    for message in df['Message'].dropna().astype(str):
         words.extend(message.split())
 
     # counting the number of media files shared
@@ -28,7 +29,7 @@ def fetchstats(selected_user, df):
     # number of links shared
 
     links = []
-    for message in df['Message']:
+    for message in df['Message'].dropna().astype(str):
         links.extend(extract.find_urls(message))
 
     return num_messages, len(words), mediaommitted.shape[0], len(links)
@@ -53,7 +54,7 @@ def createwordcloud(selected_user, df):
     wc = WordCloud(width=500, height=500,
                    min_font_size=10, background_color='white')
 
-    df_wc = wc.generate(df['Message'].str.cat(sep=" "))
+    df_wc = wc.generate(df['Message'].dropna().astype(str).str.cat(sep=" "))
 
     return df_wc
 
@@ -65,7 +66,8 @@ def getcommonwords(selecteduser, df):
 
     # getting the stopwords
 
-    file = open('stop_hinglish.txt', 'r')
+    stopwords_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stop_hinglish.txt')
+    file = open(stopwords_path, 'r')
     stopwords = file.read()
     stopwords = stopwords.split('\n')
 
@@ -77,7 +79,7 @@ def getcommonwords(selecteduser, df):
 
     words = []
 
-    for message in temp['Message']:
+    for message in temp['Message'].dropna().astype(str):
         for word in message.lower().split():
             if word not in stopwords:
                 words.append(word)
@@ -92,8 +94,8 @@ def getemojistats(selecteduser, df):
         df = df[df['User'] == selecteduser]
 
     emojis = []
-    for message in df['Message']:
-        emojis.extend([c for c in message if c in emoji.UNICODE_EMOJI['en']])
+    for message in df['Message'].dropna().astype(str):
+        emojis.extend([c for c in message if emoji.is_emoji(c)])
 
     emojidf = pd.DataFrame(Counter(emojis).most_common(len(Counter(emojis))))
 
